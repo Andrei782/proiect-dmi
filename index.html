@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>UTCN Virtual Campus Hub - WebXR Prototype</title>
+  <meta name="description" content="Interactive WebXR spatial hub for UTCN 3D virtual tours">
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+
+  <script>
+    // Exact URLs provided by the user + categorized structure
+    const LOCATIONS = [
+      {
+        id: "rectorat",
+        category: "representative",
+        name: "UTCN Rectorate (Memorandumului)",
+        desc: "Main administrative building, Aula Magna\nand ceremonial halls in central Cluj-Napoca.",
+        url: "https://utcluj.digital/tur-virtual-3d-utcn-rectorat",
+        color: "#00d4ff",
+        pos: "0.15 0.05 0.06",
+        label: "Rectorate"
+      },
+      {
+        id: "hub",
+        category: "representative",
+        name: "HUB UTCN",
+        desc: "Innovation, collaboration and student\nevent space located near the center.",
+        url: "https://utcluj.digital/tur-virtual-3d-hub-utcn",
+        color: "#00d4ff",
+        pos: "-0.35 0.12 0.06",
+        label: "HUB UTCN"
+      },
+      {
+        id: "hub-bt",
+        category: "representative",
+        name: "HUB UTCN (BT)",
+        desc: "Partnered innovation hub supporting\nprojects, workshops and tech events.",
+        url: "https://utcluj.digital/tur-virtual-3d-hub-utcn-bt",
+        color: "#00d4ff",
+        pos: "0.52 0.16 0.06",
+        label: "HUB BT"
+      },
+      {
+        id: "camin7",
+        category: "representative",
+        name: "Dormitory 7 - Observator",
+        desc: "Student accommodation in the Observator\ncampus area with study and living spaces.",
+        url: "https://utcluj.digital/tur-virtual-3d-utcn-camin-7-observator",
+        color: "#a855f7",
+        pos: "-0.78 -0.62 0.06",
+        label: "Dorm 7"
+      },
+      {
+        id: "labs-obs",
+        category: "representative",
+        name: "Observator Labs Building",
+        desc: "Dedicated laboratories and teaching\nfacilities in the Observator campus.",
+        url: "https://utcluj.digital/tur-virtual-3d-cladire-laboratoare",
+        color: "#f59e0b",
+        pos: "-0.18 -0.58 0.06",
+        label: "Obs. Labs"
+      },
+      // Placeholder pins for the other categories requested (replace URLs later)
+      {
+        id: "research-baritiu",
+        category: "research",
+        name: "Research Structures (Baritiu)",
+        desc: "Placeholder for faculty research centers.\nReplace URL with specific research scan.",
+        url: "https://utcluj.digital/tur-virtual-3d",
+        color: "#ef4444",
+        pos: "-0.58 0.18 0.06",
+        label: "Research"
+      },
+      {
+        id: "edu-muncii",
+        category: "educational",
+        name: "Educational Facilities (Muncii)",
+        desc: "Placeholder for Muncii Campus classrooms\nand practical engineering halls.",
+        url: "https://utcluj.digital/tur-virtual-3d",
+        color: "#10b981",
+        pos: "1.15 0.42 0.06",
+        label: "Muncii"
+      },
+      {
+        id: "infra-library",
+        category: "city",
+        name: "Central Library & Recreation",
+        desc: "External point of interest for students:\nstudy spaces, parks and city amenities.",
+        url: "https://utcluj.digital/tur-virtual-3d",
+        color: "#ec4899",
+        pos: "-0.12 0.38 0.06",
+        label: "City POI"
+      }
+    ];
+
+    let selectedUrl = "https://utcluj.digital/tur-virtual-3d";
+
+    // Interactive Pin Hover & Click
+    AFRAME.registerComponent('pin-interactive', {
+      schema: {
+        locId: { type: 'string' },
+        baseColor: { type: 'color', default: '#00d4ff' }
+      },
+      init: function () {
+        const el = this.el;
+        const data = this.data;
+
+        el.addEventListener('mouseenter', function () {
+          el.setAttribute('scale', '1.25 1.25 1.25');
+          el.setAttribute('material', 'emissive', data.baseColor);
+          el.setAttribute('material', 'emissiveIntensity', 0.65);
+        });
+
+        el.addEventListener('mouseleave', function () {
+          el.setAttribute('scale', '1 1 1');
+          el.setAttribute('material', 'emissiveIntensity', 0.2);
+        });
+
+        el.addEventListener('click', function () {
+          showInfoCard(data.locId);
+        });
+      }
+    });
+
+    // Generic button hover feedback
+    AFRAME.registerComponent('button-hover', {
+      init: function () {
+        const el = this.el;
+        el.addEventListener('mouseenter', () => el.setAttribute('scale', '1.06 1.06 1.06'));
+        el.addEventListener('mouseleave', () => el.setAttribute('scale', '1 1 1'));
+      }
+    });
+
+    // Build all pins dynamically from LOCATIONS
+    function buildPins() {
+      const container = document.getElementById('pins-container');
+      LOCATIONS.forEach(loc => {
+        const pinWrapper = document.createElement('a-entity');
+        pinWrapper.setAttribute('position', loc.pos);
+        pinWrapper.setAttribute('class', 'map-pin');
+        pinWrapper.setAttribute('data-category', loc.category);
+
+        const sphere = document.createElement('a-sphere');
+        sphere.setAttribute('class', 'clickable');
+        sphere.setAttribute('radius', '0.085');
+        sphere.setAttribute('color', loc.color);
+        sphere.setAttribute('material', `emissive: ${loc.color}; emissiveIntensity: 0.2`);
+        sphere.setAttribute('pin-interactive', `locId: ${loc.id}; baseColor: ${loc.color}`);
+
+        const cone = document.createElement('a-cone');
+        cone.setAttribute('position', '0 0 -0.055');
+        cone.setAttribute('rotation', '-90 0 0');
+        cone.setAttribute('radius-bottom', '0.028');
+        cone.setAttribute('radius-top', '0');
+        cone.setAttribute('height', '0.09');
+        cone.setAttribute('color', loc.color);
+
+        const label = document.createElement('a-text');
+        label.setAttribute('value', loc.label);
+        label.setAttribute('align', 'center');
+        label.setAttribute('color', '#f1f5f9');
+        label.setAttribute('width', '1.45');
+        label.setAttribute('position', '0 -0.15 0.03');
+
+        pinWrapper.appendChild(sphere);
+        pinWrapper.appendChild(cone);
+        pinWrapper.appendChild(label);
+        container.appendChild(pinWrapper);
+      });
+    }
+
+    // Filter pins by category
+    function filterCategory(cat) {
+      const pins = document.querySelectorAll('.map-pin');
+      pins.forEach(pin => {
+        const pinCat = pin.getAttribute('data-category');
+        if (cat === 'all' || pinCat === cat) {
+          pin.setAttribute('visible', 'true');
+        } else {
+          pin.setAttribute('visible', 'false');
+        }
+      });
+
+      // Highlight active filter button
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-filter') === cat;
+        btn.setAttribute('color', isActive ? '#2563eb' : '#334155');
+      });
+    }
+
+    // Show floating info card
+    function showInfoCard(locId) {
+      const loc = LOCATIONS.find(l => l.id === locId);
+      if (!loc) return;
+
+      selectedUrl = loc.url;
+      document.getElementById('card-title').setAttribute('value', loc.name);
+      document.getElementById('card-desc').setAttribute('value', loc.desc);
+      document.getElementById('card-accent').setAttribute('color', loc.color);
+      document.getElementById('info-card').setAttribute('visible', 'true');
+    }
+
+    function hideInfoCard() {
+      document.getElementById('info-card').setAttribute('visible', 'false');
+    }
+
+    function openTourUrl() {
+      window.open(selectedUrl, '_blank');
+    }
+
+    function dismissOnboarding() {
+      document.getElementById('onboarding-panel').setAttribute('visible', 'false');
+      document.getElementById('experience-group').setAttribute('visible', 'true');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      buildPins();
+
+      document.getElementById('btn-start').addEventListener('click', dismissOnboarding);
+      document.getElementById('btn-open').addEventListener('click', openTourUrl);
+      document.getElementById('btn-close').addEventListener('click', hideInfoCard);
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterCategory(btn.getAttribute('data-filter'));
+        });
+      });
+    });
+  </script>
+</head>
+<body>
+
+  <a-scene
+    background="color: #0b0f17"
+    renderer="antialias: true; colorManagement: true"
+    cursor="rayOrigin: mouse"
+    raycaster="objects: .clickable">
+
+    <a-assets>
+      <img id="cluj-texture" src="cluj-map.png">
+    </a-assets>
+
+    <!-- Lighting -->
+    <a-light type="ambient" color="#ffffff" intensity="0.7"></a-light>
+    <a-light type="directional" color="#e2e8f0" intensity="0.75" position="2 4 3"></a-light>
+
+    <!-- Minimalist Floor -->
+    <a-circle position="0 0 0" rotation="-90 0 0" radius="9" color="#111827" roughness="0.95"></a-circle>
+    <a-ring position="0 0.01 0" rotation="-90 0 0" radius-inner="2.8" radius-outer="2.82" color="#334155"></a-ring>
+
+    <!-- === 1. ONBOARDING PANEL (Shown first) === -->
+    <a-entity id="onboarding-panel" position="0 1.6 -1.8">
+      <a-plane width="2.4" height="1.35" color="#111827" opacity="0.96"></a-plane>
+      <a-plane position="0 0.65 0.005" width="2.4" height="0.06" color="#00d4ff"></a-plane>
+
+      <a-text
+        value="WELCOME TO UTCN VIRTUAL HUB"
+        align="center"
+        color="#ffffff"
+        width="3.2"
+        position="0 0.42 0.01">
+      </a-text>
+
+      <a-text
+        value="Explore Technical University of Cluj-Napoca campuses,\nlaboratories and innovation hubs in 3D.\n\nPoint your controller at any highlighted pin on the map\nto view details and launch its 3D virtual tour directly."
+        align="center"
+        color="#cbd5e1"
+        width="1.95"
+        position="0 0.02 0.01">
+      </a-text>
+
+      <a-plane
+        id="btn-start"
+        class="clickable"
+        button-hover
+        position="0 -0.42 0.01"
+        width="0.95"
+        height="0.22"
+        color="#2563eb">
+        <a-text value="ENTER CAMPUS MAP" align="center" color="#ffffff" width="1.7" position="0 0 0.01"></a-text>
+      </a-plane>
+    </a-entity>
+
+    <!-- === 2. MAIN EXPERIENCE (Map + Filters + Card) === -->
+    <a-entity id="experience-group" visible="false">
+
+      <!-- Floating Title -->
+      <a-entity position="0 2.75 -2.2">
+        <a-text value="UTCN VIRTUAL CAMPUS HUB" align="center" color="#ffffff" width="4.8"></a-text>
+        <a-text value="Select a category or click a colored pin to launch its 3D tour" align="center" color="#94a3b8" width="2.6" position="0 -0.22 0"></a-text>
+      </a-entity>
+
+      <!-- Category Filter Bar -->
+      <a-entity position="0 2.2 -2.1">
+        <a-plane class="clickable filter-btn" button-hover data-filter="all" position="-1.2 0 0" width="0.52" height="0.16" color="#2563eb">
+          <a-text value="All" align="center" color="#fff" width="1.35" position="0 0 0.01"></a-text>
+        </a-plane>
+        <a-plane class="clickable filter-btn" button-hover data-filter="representative" position="-0.6 0 0" width="0.62" height="0.16" color="#334155">
+          <a-text value="Representative" align="center" color="#fff" width="1.15" position="0 0 0.01"></a-text>
+        </a-plane>
+        <a-plane class="clickable filter-btn" button-hover data-filter="research" position="0.02 0 0" width="0.54" height="0.16" color="#334155">
+          <a-text value="Research" align="center" color="#fff" width="1.2" position="0 0 0.01"></a-text>
+        </a-plane>
+        <a-plane class="clickable filter-btn" button-hover data-filter="educational" position="0.62 0 0" width="0.58" height="0.16" color="#334155">
+          <a-text value="Educational" align="center" color="#fff" width="1.15" position="0 0 0.01"></a-text>
+        </a-plane>
+        <a-plane class="clickable filter-btn" button-hover data-filter="city" position="1.22 0 0" width="0.52" height="0.16" color="#334155">
+          <a-text value="City POI" align="center" color="#fff" width="1.2" position="0 0 0.01"></a-text>
+        </a-plane>
+      </a-entity>
+
+      <!-- Stylized Monochrome Map Table (Gray city, colorful UTCN pins) -->
+      <a-entity id="map-board" position="0 1.2 -1.9" rotation="-55 0 0">
+        <a-box width="3.5" height="1.8" depth="0.06" color="#1f2937"></a-box>
+        <a-plane position="0 0 0.032" width="3.4" height="1.7" src="#cluj-texture" material="shader: flat"></a-plane>
+
+        <!-- Dynamic Pins Container -->
+        <a-entity id="pins-container"></a-entity>
+      </a-entity>
+
+      <!-- Floating Info Card -->
+      <a-entity id="info-card" position="1.48 1.5 -1.45" rotation="0 -28 0" visible="false">
+        <a-plane width="1.4" height="0.98" color="#0f172a" opacity="0.96"></a-plane>
+        <a-plane id="card-accent" position="0 0.46 0.005" width="1.4" height="0.05" color="#00d4ff"></a-plane>
+
+        <a-text id="card-title" value="Location Name" position="-0.62 0.31 0.01" color="#ffffff" width="1.7"></a-text>
+        <a-text id="card-desc" value="Short description." position="-0.62 0.04 0.01" color="#cbd5e1" width="1.35"></a-text>
+
+        <a-plane id="btn-open" class="clickable" button-hover position="-0.22 -0.29 0.01" width="0.82" height="0.2" color="#2563eb">
+          <a-text value="OPEN 3D TOUR" align="center" color="#ffffff" width="1.45" position="0 0 0.01"></a-text>
+        </a-plane>
+
+        <a-plane id="btn-close" class="clickable" button-hover position="0.42 -0.29 0.01" width="0.34" height="0.2" color="#334155">
+          <a-text value="Close" align="center" color="#e2e8f0" width="1.45" position="0 0 0.01"></a-text>
+        </a-plane>
+      </a-entity>
+
+    </a-entity>
+
+    <!-- Camera + Meta Quest 3 Controllers -->
+    <a-entity id="rig" position="0 0 0">
+      <a-camera position="0 1.6 0"></a-camera>
+      <a-entity laser-controls="hand: left" raycaster="objects: .clickable; lineColor: #38bdf8"></a-entity>
+      <a-entity laser-controls="hand: right" raycaster="objects: .clickable; lineColor: #38bdf8"></a-entity>
+    </a-entity>
+  </a-scene>
+
+</body>
+</html>
